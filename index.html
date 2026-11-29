@@ -598,10 +598,10 @@ function renderGuest(){
  else body=`<h3>نموذج الحجز</h3>
   <label>الاسم الكامل</label><input id="nm">
   <label>هل أنت زائر سابق للمخيم؟</label><div class="tabs" style="margin-bottom:10px"><button class="o" id="vn">🆕 زائر جديد</button><button class="o" id="vp">🔁 زائر سابق</button></div><div class="note n hide" id="vmsg"></div>
-  <label>عدد الأقسام</label><select id="sec"><option value="1">قسم واحد</option><option value="2">قسمان</option></select>
+  <label>عدد الأقسام</label><select id="sec"><option value="">— اختر: قسم واحد أو قسمين —</option><option value="1">قسم واحد</option><option value="2">قسمان</option></select>
   ${svcHtml()}
   <label>يوم وتاريخ الحجز</label><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;margin:4px 0 12px"><div style="display:flex;gap:6px;flex:2;min-width:240px">${dateOpts()}</div><div class="pop" id="pop" style="flex:1.5;min-width:170px;margin:0">اختر التاريخ ليظهر الهجري</div></div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center"><span>السعر المقترح: <span class="price" id="pr"></span> ريال</span><span style="display:inline-flex;gap:6px;align-items:center">💬 اقترح سعرك <input id="co" type="number" min="0" inputmode="numeric" placeholder="سعرك بالريال" style="width:130px;margin:0"></span></div>
+  <div id="prw" style="display:none;flex-wrap:wrap;gap:8px 16px;align-items:center"><span>السعر المقترح: <span class="price" id="pr"></span> ريال</span><span style="display:inline-flex;gap:6px;align-items:center">💬 اقترح سعرك <input id="co" type="number" min="0" inputmode="numeric" placeholder="سعرك بالريال" style="width:130px;margin:0"></span></div>
   <p id="extra" style="color:var(--mu)"></p>
   <label>رقم واتساب للتواصل</label><input id="ph" type="tel" inputmode="tel" placeholder="05xxxxxxxx">
   <label style="display:flex;gap:8px;align-items:center"><input id="ag" type="checkbox" style="width:auto;margin:0"> أوافق على التعليمات والإرشادات أعلاه — هل أنت متأكد من حجز المخيم؟</label><br>
@@ -623,7 +623,7 @@ function renderGuest(){
  if($('#send'))bindForm();
 }
 function bindForm(){
- const calc=()=>{const n=+$('#sec').value;const pr=priceFor(getDate(),n);let p=pr.p,dep=pr.dep,ins=pr.ins,old=0;if(PV.ok){const a=prevAdj(pr,n);p=a.p;dep=a.dep;ins=a.ins;old=a.old}const sv=[...document.querySelectorAll('.svc:checked')].reduce((a,e)=>a+(+e.dataset.p||0),0);let promo=0;{const of=offerNow();if(of){let op=0,ov=0;if(of.mode==='price'){op=n===1?of.n1:of.n2;ov=n===1?of.o1:of.o2}else if(of.pct>0)op=Math.round(pr.p*(100-of.pct)/100);if(op>0&&op<p){old=Math.max(old||0,pr.p);p=op;promo=of.mode==='price'?Math.max(1,Math.round((1-op/(old||pr.p))*100)):of.pct}}}p+=sv;CALC={p,dep,ins,promo};$('#pr').innerHTML=(old&&old+sv>p?'<s style="color:var(--mu);font-size:18px">'+(old+sv)+'</s> ':'')+p;
+ const calc=()=>{const n=+$('#sec').value,dv0=getDate(),prw=$('#prw');if(!dv0||!n){if(prw)prw.style.display='none';$('#extra').textContent='اختر اليوم والشهر والسنة وعدد الأقسام ليظهر السعر المقترح';CALC={p:0,dep:0,ins:0,promo:0};return 0}if(prw)prw.style.display='flex';const pr=priceFor(dv0,n);let p=pr.p,dep=pr.dep,ins=pr.ins,old=0;if(PV.ok){const a=prevAdj(pr,n);p=a.p;dep=a.dep;ins=a.ins;old=a.old}const sv=[...document.querySelectorAll('.svc:checked')].reduce((a,e)=>a+(+e.dataset.p||0),0);let promo=0;{const of=offerNow();if(of){let op=0,ov=0;if(of.mode==='price'){op=n===1?of.n1:of.n2;ov=n===1?of.o1:of.o2}else if(of.pct>0)op=Math.round(pr.p*(100-of.pct)/100);if(op>0&&op<p){old=Math.max(old||0,pr.p);p=op;promo=of.mode==='price'?Math.max(1,Math.round((1-op/(old||pr.p))*100)):of.pct}}}p+=sv;CALC={p,dep,ins,promo};$('#pr').innerHTML=(old&&old+sv>p?'<s style="color:var(--mu);font-size:18px">'+(old+sv)+'</s> ':'')+p;
   $('#extra').textContent=(getDate()?'يوم '+DN[new Date(getDate()+'T12:00:00').getDay()]+' — ':'اختر التاريخ ليظهر سعر يومك — ')+(pr.sname?'الموسم: '+pr.sname+' — ':'')+(promo?'🔥 خصم العرض '+promo+'% — ':'')+'العربون: '+dep+' ريال — التأمين: '+ins+' ريال';const w=$('#wab');if(w){const dv=getDate();w.href='https://wa.me/'+waNum(S.settings.tel)+'?text='+encodeURIComponent(waMsg(p,dep,ins,dv?dates(dv).g:''))}return p};
  calc();window.GCALC=calc;$('#sec').onchange=calc;document.querySelectorAll('.svc').forEach(e=>e.onchange=calc);
  const styl=()=>{$('#vn').className=PV.claim?'o':'g';$('#vp').className=PV.claim?'g':'o'};styl();
@@ -633,7 +633,7 @@ function bindForm(){
  
  $('#send').onclick=async()=>{
   const name=$('#nm').value.trim(),phone=$('#ph').value.trim(),date=getDate();
-  if(!name||!phone||!date){alert('أكمل الاسم والتاريخ ورقم الواتساب');return}
+  if(!name||!phone||!date){alert('أكمل الاسم والتاريخ ورقم الواتساب');return}if(!+$('#sec').value){alert('اختر عدد الأقسام: قسم واحد أو قسمين');return}
   if(daysTo(date)<0){alert('اختر تاريخًا قادمًا');return}
   if(!$('#ag').checked){alert('يرجى الموافقة على التعليمات');return}
   const d=dates(date),p=calc();
